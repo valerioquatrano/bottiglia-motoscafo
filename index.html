@@ -1516,7 +1516,7 @@ async function swapSlots(i,j,d=1.2){const app=$('#app').getBoundingClientRect(),
   ga.g.remove();gb.g.remove();hand.style.transition='';prog[i]=A;prog[j]=B;bad=-1;SFX.click();draw();nameIt(document.querySelectorAll('#slots .slot')[i])}
 async function success(){SFX.win();musWin();const c=new THREE.Box3().setFromObject(boat).getCenter(V3());for(let i=0;i<6;i++){emit(c,0xffd35a,30,.6,.5,.4);await wait(120)}
   hud(false);await camTo(...VW.wide,1.4);await say("Il programma funziona!",'k');await say(LN.wins[p],'e');
-  await lesson(LESSON[p]);p++;if(p<4)await phaseStart();else await homeTest()}
+  await lesson(LESSON[p]);p++;try{localStorage.setItem('bottiglia-punto',p)}catch(e){}if(p<4)await phaseStart();else await homeTest()}
 async function help(){if(busy)return;IDLE=0;SFX.click();clearGlow();const ids=PH_IDS[p],sim=new Set(done);let bi=-1;
   for(let i=0;i<prog.length;i++){if(prog[i]!==ids[i]){bi=i;break}}
   /* a step in the wrong place: Einstein fixes it himself, like in run() */
@@ -1546,7 +1546,7 @@ async function homeTest(){
   await camTo([RM.x+.4,RM.y+1.5,RM.z+2.1],[RM.x-.3,RM.y+1.1,RM.z+.3],1.5);
   await lesson([{k:'eng',s:L.home,l:["Lezione di ingegneria! Gli ingegneri seguono un cerchio: progettano, costruiscono, provano, e migliorano.","Prima si prova in piccolo, in un posto sicuro. Se qualcosa non va, si corregge. Poi si va in grande."]}],false);
   await beach()}
-async function beach(){cine(true);music('intro');await fadeOut();
+async function beach(){try{localStorage.setItem('bottiglia-punto',5)}catch(e){}cine(true);music('intro');await fadeOut();
   const bx=BEACH.x,bz=BEACH.z,hy=(dx,dz)=>Math.max(0,H(bx+dx,bz+dz));
   placeP(KID,bx+.4,hy(.4,.8),bz+.8,-PI/2);placeP(EIN,bx+.9,hy(.9,-.7),bz-.7,-PI/2);
   boat.scale.setScalar(KS);boat.position.set(bx-1.6,.03,bz);boat.rotation.set(0,0,0);floatY=.03;boatMode='float';
@@ -1563,7 +1563,7 @@ async function beach(){cine(true);music('intro');await fadeOut();
   await lesson([{k:'phy',s:L.fin,l:["Ultima lezione! Sulla nostra barca lavorano quattro forze.","Il peso tira giù, la spinta dell'acqua tiene su: per questo galleggia.","L'elica spinge avanti, la resistenza dell'acqua frena. Se l'elica vince, si parte!","E tu hai messo in ordine tutti i passi, come un vero programmatore e un vero ingegnere. Bravissimo!"]}],false);
   cine(false);SFX.win();musWin();showFinal();premioFinale()}
 /* ---------- badge: si consegna solo alla fine di tutto il gioco (la premiazione la chiama ej.js del menu) ---------- */
-function premioFinale(){try{localStorage.setItem('bottiglia-finita','1')}catch(e){}}
+function premioFinale(){try{localStorage.setItem('bottiglia-finita','1');localStorage.removeItem('bottiglia-punto')}catch(e){}}
 window.PREMIAZIONE=function(b,base){
   const F=$('#final');F.style.display='none';hideHand();hush();cine(true);
   /* il badge diventa un cartello vero, in mano a Einstein */
@@ -1671,12 +1671,16 @@ async function intro(){INTRO=true;cine(true);chopper(true);chVol(.25,11);music('
 let started=false;
 $('#go').onclick=()=>{A();SFX.click();$('#start').style.display='none';started=true;
   try{if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-  if(RMODE==='r')quickStart();else intro()};
+  let s=0;try{s=+localStorage.getItem('bottiglia-punto')||0}catch(e){}
+  if(RMODE==='r')quickStart();else if(s>0)riprendi(s);else intro()};
 /* play again from the end screen: the scene as it is at the villa after the intro, then the first phase */
-async function quickStart(){cine(true);
+async function quickStart(dopo){cine(true);
   [GEN,...SOL].forEach(P=>{P.march=0;P.sal=0;P.walk=0});[EIN,KID].forEach(P=>{P.walk=0;P.g.visible=true});STU.forEach(P=>P.g.visible=false);SOL[2].g.visible=false;
   placeP(SOL[0],14,g0,16.5,-PI/2);placeP(SOL[1],14,g0,26,-PI/2);GEN.g.visible=false;
-  placeP(EIN,-.62,g0,BZ-.6,0);placeP(KID,.62,g0,BZ-.6,0);camSet(...VW.wide);await wait(400);cine(false);await phaseStart()}
+  placeP(EIN,-.62,g0,BZ-.6,0);placeP(KID,.62,g0,BZ-.6,0);camSet(...VW.wide);await wait(400);cine(false);await (dopo||phaseStart)()}
+/* si riparte dalla fase dove si era: la scena dopo la storia, con i pezzi già costruiti */
+function riprendi(s){for(let i=0;i<Math.min(s,4);i++)PH_IDS[i].forEach(x=>done.add(x));p=Math.min(s,4);restore(done);music('build');
+  return quickStart(s<4?phaseStart:s===4?homeTest:async()=>{S.attach(boat);await beach()})}
 
 /* ---------- loop ---------- */
 let last=performance.now(),TT=0;
